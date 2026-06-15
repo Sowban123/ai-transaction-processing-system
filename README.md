@@ -48,6 +48,9 @@ Full setup, environment variables, and endpoint documentation below.
 - **Test suite** covering the API, CSV cleaner, and anomaly detector.
 
 ---
+## System Architecture
+
+![Architecture Diagram](architecture.png.png)
 
 ##  Screenshots
 
