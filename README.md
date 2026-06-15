@@ -3,6 +3,13 @@
 A production-ready Django + Celery backend that ingests dirty financial CSVs, cleans them, detects anomalies, classifies categories using **Gemini 2.5 Flash**, and generates AI narrative summaries — all processed asynchronously via a job queue and retrievable through a polling API.
 
 ---
+## Known Limitation
+
+The project uses the Gemini 2.5 Flash free tier.
+
+If the daily quota is exceeded, AI classification or narrative generation may temporarily fail.
+
+The pipeline includes retry logic and fallback responses, allowing job processing to complete successfully even when the LLM is unavailable.
 
 ## 🚀 Quick Start
 
