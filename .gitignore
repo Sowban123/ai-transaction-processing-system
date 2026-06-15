@@ -1,0 +1,15 @@
+.env
+*.pyc
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+staticfiles/
+media/uploads/
+logs/*.log
+db.sqlite3
+.DS_Store
+node_modules/

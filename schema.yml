@@ -1,0 +1,214 @@
+openapi: 3.0.3
+info:
+  title: AI Transaction Processing Pipeline
+  version: 1.0.0
+  description: AI-powered dirty financial transaction processing using Gemini LLM.
+paths:
+  /api/jobs:
+    get:
+      operationId: api_jobs_list
+      summary: List all jobs
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter by job status
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Job'
+          description: ''
+  /api/jobs/{job_id}/results:
+    get:
+      operationId: api_jobs_results_retrieve
+      summary: Get full job results including transactions, anomalies and summary
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/jobs/{job_id}/status:
+    get:
+      operationId: api_jobs_status_retrieve
+      summary: Get job status and progress
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+          description: ''
+  /api/jobs/upload:
+    post:
+      operationId: api_jobs_upload_create
+      description: Accept multipart CSV upload and queue async processing job.
+      summary: Upload CSV file for processing
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+            encoding:
+              file:
+                contentType: text/csv
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Upload'
+            encoding:
+              file:
+                contentType: text/csv
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  status:
+                    type: string
+          description: ''
+  /health/:
+    get:
+      operationId: health_retrieve
+      tags:
+      - health
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    Job:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        filename:
+          type: string
+          maxLength: 255
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        progress:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        row_count_raw:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        row_count_clean:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+      required:
+      - created_at
+      - filename
+      - id
+    JobStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        progress:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        summary:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - summary
+    StatusEnum:
+      enum:
+      - pending
+      - processing
+      - completed
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `processing` - Processing
+        * `completed` - Completed
+        * `failed` - Failed
+    Upload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+          description: Upload a CSV file containing transaction data
+      required:
+      - file
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
