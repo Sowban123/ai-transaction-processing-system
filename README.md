@@ -1,6 +1,81 @@
 # AI-Powered Transaction Processing Pipeline
 
-A production-ready Django + Celery backend that ingests dirty financial CSVs, cleans them, detects anomalies, classifies categories using Gemini 1.5 Flash, and generates AI narrative summaries.
+A production-ready Django + Celery backend that ingests dirty financial CSVs, cleans them, detects anomalies, classifies categories using **Gemini 2.5 Flash**, and generates AI narrative summaries — all processed asynchronously via a job queue and retrievable through a polling API.
+
+---
+
+## 🚀 Quick Start
+
+```bash
+git clone <your-repo-url>
+cd ai_txn_pipeline
+
+cp .env.example .env
+# edit .env and set GEMINI_API_KEY + SECRET_KEY
+
+docker compose up --build
+```
+
+Once the containers are healthy:
+
+```bash
+curl http://localhost:8000/health/
+# {"status":"healthy"}
+
+curl -X POST http://localhost:8000/api/jobs/upload -F "file=@sample_transactions.csv"
+# {"job_id": 1, "status": "pending"}
+
+curl http://localhost:8000/api/jobs/1/status
+curl http://localhost:8000/api/jobs/1/results
+```
+
+Full setup, environment variables, and endpoint documentation below.
+
+---
+
+## ✨ Features
+
+- **Async CSV ingestion** — upload a dirty transactions CSV and get a `job_id` back immediately; all processing happens in the background via Celery.
+- **Multi-step data cleaning** — normalizes mixed date formats (`DD-MM-YYYY`, `YYYY/MM/DD`) to ISO 8601, strips `$`/`₹` symbols from amounts, uppercases status/currency, fills blank categories, and removes exact duplicate rows.
+- **Rule-based anomaly detection** — flags statistical outliers (amount > 3× account median) and currency mismatches (USD transactions at domestic-only merchants like Swiggy, Ola, IRCTC).
+- **AI category classification** — all uncategorised transactions are batched into a single Gemini 2.5 Flash call to avoid per-row API calls and rate-limit issues.
+- **AI narrative summaries** — Gemini 2.5 Flash generates a 2–3 sentence spending narrative plus a `low` / `medium` / `high` risk level based on the cleaned data.
+- **Retry with exponential backoff** — Gemini calls retry up to 3 times; on permanent failure, affected rows are marked `llm_failed=True` and the job still completes.
+- **Stateless polling API** — job progress (10% → 100%) is persisted in PostgreSQL, so status checks don't depend on Celery task state.
+- **Per-category spend breakdown** and **top-3 merchant** reporting in the results endpoint.
+- **One-command setup** — `docker compose up --build` starts PostgreSQL, Redis, the Django API, and the Celery worker, running migrations automatically.
+- **Swagger / OpenAPI docs** out of the box at `/api/docs/`.
+- **Test suite** covering the API, CSV cleaner, and anomaly detector.
+
+---
+
+##  Screenshots
+
+> Add screenshots of your running app to a `screenshots/` folder in the repo root, then update the paths below.
+
+| View | Description |
+|---|---|
+| ![Upload](screenshots/Screenshot%202026-06-15%20162553.png) | Upload form / API call for submitting a new CSV job |
+| ![Job Status](screenshots/Screenshot%202026-06-15%20163014.png) | Polling view showing job progress and status |
+| ![Results — Transactions](screenshots/Screenshot%202026-06-15%20163230.png) | Cleaned transaction list with anomaly flags |
+| ![Results — Summary](screenshots/Screenshot%202026-06-15%20163318.png) | Category breakdown, top merchants, and AI narrative summary |
+| ![Swagger Docs](screenshots/image.png) | Interactive API documentation at `/api/docs/` |
+
+---
+
+##  Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend Framework | Django, Django REST Framework |
+| Database | PostgreSQL 16 |
+| Task Queue | Celery |
+| Message Broker | Redis 7 |
+| LLM | Google Gemini 2.5 Flash (free tier) |
+| API Docs | drf-spectacular (Swagger UI / OpenAPI schema) |
+| Containerisation | Docker, Docker Compose |
+| Testing | pytest, pytest-django |
+| Data Processing | pandas |
 
 ---
 
@@ -10,8 +85,8 @@ A production-ready Django + Celery backend that ingests dirty financial CSVs, cl
 Client → Django REST API → PostgreSQL
                         → Redis → Celery Worker → csv_cleaner
                                                 → anomaly_detector
-                                                → gemini_classifier → Gemini 1.5 Flash
-                                                → summary_generator → Gemini 1.5 Flash
+                                                → gemini_classifier → Gemini 2.5 Flash
+                                                → summary_generator → Gemini 2.5 Flash
                                                 → PostgreSQL (results)
 ```
 
@@ -118,7 +193,7 @@ This starts:
 
 ```bash
 curl http://localhost:8000/health/
-# {"status":"healthy"}
+
 ```
 
 ---
@@ -259,9 +334,9 @@ pytest tests/ -v
 |---|---|---|
 | 1 | 10% | Clean CSV: parse dates, strip $, normalize currency/status, deduplicate |
 | 2 | 30% | Detect anomalies: statistical outlier (3× median) + domestic merchant USD |
-| 3 | 60% | Gemini batch classify blank categories |
+| 3 | 60% | Gemini 2.5 Flash batch classify blank categories |
 | 4 | 80% | Save all transactions to PostgreSQL |
-| 5 | 100% | Generate Gemini narrative summary + risk level |
+| 5 | 100% | Generate Gemini 2.5 Flash narrative summary + risk level |
 
 ---
 
