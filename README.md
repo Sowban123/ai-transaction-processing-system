@@ -58,8 +58,8 @@ Full setup, environment variables, and endpoint documentation below.
 | ![Upload](screenshots/Screenshot%202026-06-15%20162553.png) | Upload form / API call for submitting a new CSV job |
 | ![Job Status](screenshots/Screenshot%202026-06-15%20163014.png) | Polling view showing job progress and status |
 | ![Results — Transactions](screenshots/Screenshot%202026-06-15%20163230.png) | Cleaned transaction list with anomaly flags |
-| ![Results — Summary](screenshots/Screenshot%202026-06-15%20163318.png) | Category breakdown, top merchants, and AI narrative summary |
-| ![Swagger Docs](screenshots/image.png) | Interactive API documentation at `/api/docs/` |
+| ![Results — Summary](screenshots/Screenshot%202026-06-15%20163318.png) | Category breakdown |
+| ![Swagger Docs](screenshots/image.png) | top merchants, |
 
 ---
 
